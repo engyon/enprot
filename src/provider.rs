@@ -136,8 +136,8 @@ mod futures_block_on {
 
         let waker = unsafe { Waker::from_raw(RawWaker::new(std::ptr::null(), &NOOP_VTABLE)) };
         let mut cx = Context::from_waker(&waker);
-        // Pin without unsafe: use the Box trick.
-        let mut fut = Box::pin(fut);
+        // Stack-pinned: no allocation, no unsafe.
+        let mut fut = std::pin::pin!(fut);
         loop {
             match fut.as_mut().poll(&mut cx) {
                 Poll::Ready(v) => return v,

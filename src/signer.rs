@@ -123,13 +123,14 @@ pub fn default_signer(privkey_pem: &str) -> Result<Box<dyn Signer>> {
     build_signer(SignerBackend::default(), privkey_pem)
 }
 
-/// Lookup the backend by name. Accepts the kebab-case and
-/// snake_case forms so the CLI flag (`software`) and the enum's
-/// `value(rename_all = "kebab-case")` agree.
+/// Lookup the backend by name, case-insensitively. Accepts the
+/// kebab-case CLI flag (`software`), the enum variant name
+/// (`softwaresigner`), and `default`, so the CLI flag and the
+/// enum's `value(rename_all = "kebab-case")` agree.
 impl SignerBackend {
     pub fn parse(s: &str) -> Option<Self> {
         match s.trim().to_ascii_lowercase().as_str() {
-            "software" | "SoftwareSigner" | "default" => Some(SignerBackend::Software),
+            "software" | "softwaresigner" | "default" => Some(SignerBackend::Software),
             _ => None,
         }
     }
