@@ -34,6 +34,25 @@ cargo fmt --all --check                                             # CI format 
 cargo clippy --all-targets -- -D warnings                           # CI lint gate
 ```
 
+The Cargo workspace has three members: the root crate `enprot`, `enprot-ffi`, and `enprot-mcp`. `default-members = [".", "enprot-ffi"]`, so plain `cargo test` covers the root crate + FFI; use `--workspace` (or `-p enprot-mcp`) to include the MCP crate. The `enprot` binary is gated on the default `cli` feature; an LSP server binary lives in `src/bin/enprot-lsp/`.
+
+Feature flags (see `Cargo.toml`):
+- `cli` (default) — clap CLI + shell completions; required by the `enprot` bin.
+- `sigstore` — Sigstore keyless signing for CHAIN anchors (`src/sigstore.rs`).
+- `cas-s3` / `cas-ipfs` / `cas-rekor` — networked CAS backends behind the `CasStore` trait (`src/cas/`).
+- `async-pipeline` — async pipeline twins (`src/etree/async_pipeline.rs`).
+- `pure-rust-crypto` — no-Botan SHA3-256 + AES-256-SIV.
+- `telemetry` — OpenTelemetry export (`src/telemetry.rs`).
+- `wasm` — WASM build target; `vendored-rnp` — build librnp from source via `rnp-src`.
+
+Docs site (`docs/` — Astro 7, deployed to GitHub Pages by `.github/workflows/deploy-docs.yml`):
+
+```sh
+cd docs && npm ci
+npm run dev      # local dev server
+npm run build    # astro build + pagefind index → dist/
+```
+
 On macOS with Homebrew librnp, test binaries need `DYLD_LIBRARY_PATH` to find `librnp.0.dylib` at runtime:
 
 ```sh
@@ -62,7 +81,7 @@ The CLI is subcommand-style (issue #22): `enprot {encrypt,decrypt,store,fetch,en
 
 ## Architecture
 
-The data flow is strictly: **parse → transform → write**, repeated once per input file. The pipeline lives in `src/etree/` (a module split across `mod.rs`, `parse.rs`, `transform.rs`, `write.rs`, `blob.rs`) and operates on the `TextTree` (`Vec<TextNode>`). `app_main` in `src/lib.rs` is the orchestrator.
+The data flow is strictly: **parse → transform → write**, repeated once per input file. The pipeline lives in `src/etree/` (module split: `mod.rs` for the node/directive types and `ParseOps`, plus `parse.rs`, `transform.rs`, `write.rs`, `visitor.rs`, `blob.rs`, and the streaming/async variants in `streaming.rs` and `async_pipeline.rs`) and operates on the `TextTree` (`Vec<TextNode>`). `app_main` in `src/lib.rs` is the orchestrator.
 
 ### `TextTree` / `TextNode` (etree/mod.rs)
 
@@ -78,7 +97,7 @@ The intermediate representation. Fourteen node kinds, grouped by role:
 
 The single deep traversal — the only place that knows which node kinds descend. `visit` (read-only pre-order), `visit_depth` (same walk carrying nesting depth, for the list/inspect renderers), and `visit_mut` (rewriting walks: migrate-keys, rotate). Visitors return `Control::Continue`/`Prune`. Flat top-level iteration is deliberately NOT routed through it, and `transform()` owns its recursion because it is a reconstruction fold — both decisions are recorded in `docs/adr/0001-flat-iteration-is-not-traversal.md`. Domain vocabulary lives in `CONTEXT.md`.
 
-`parse()` (in `etree/parse.rs`) is line-oriented: lines not starting (after whitespace) with the left separator are folded into the preceding `Plain`; matching lines are dispatched via the `Command` enum (`Begin`/`End`/`Data`/`Stored`/`Encrypted`). `tree_write()` (in `etree/write.rs`) is the inverse unparser (returns `Result<()>`; IO errors propagate). `transform()` (in `etree/transform.rs`) is where store/fetch/encrypt/decrypt actually mutate the tree; it dispatches per node kind to `transform_begin_end` / `transform_encrypted` / `transform_stored` and recurses.
+`parse()` (in `etree/parse.rs`) is line-oriented: lines not starting (after whitespace) with the left separator are folded into the preceding `Plain`; matching lines are dispatched via the `Directive` enum in `etree/mod.rs` (`Begin`/`End`/`Data`/`Stored`/`Encrypted`, plus `Chain`, `Conflict`/`Ours`/`Theirs`, `Include`, `Immutable`/`Mutable`/`Muted`, `Key`/`Unkey`, `Cert`/`Uncert`; `Directive::from_keyword` parses, `Directive::keyword` serializes). `tree_write()` (in `etree/write.rs`) is the inverse unparser (returns `Result<()>`; IO errors propagate). `transform()` (in `etree/transform.rs`) is where store/fetch/encrypt/decrypt actually mutate the tree; it dispatches per node kind to `transform_begin_end` / `transform_encrypted` / `transform_stored` and recurses.
 
 ### `ParseOps` (etree/mod.rs)
 
@@ -115,11 +134,11 @@ Field access is through the nested paths: `paops.separators.left`, `paops.transf
 
 ### CLI layout (src/cli/)
 
-Each subcommand is a handler module with its `clap` `Args` struct beside it (`rotate.rs`, `doctor.rs`, `migrate_keys.rs`, `list.rs`, `inspect.rs`, `smudge.rs`, `verify.rs`, `verify_chain.rs`, `cas_cmd.rs`, `sbom_cmd.rs`, …); `mod.rs` holds only the top-level `Cli`/`CommonArgs` structs and dispatch, and `common.rs` is the `CommonArgs` → `ParseOps` resolution seam (`resolve_policy`, `apply_common`, `apply_config`). `pipeline.rs` pairs input files to outputs.
+Each subcommand is a handler module with its `clap` `Args` struct beside it (`audit_cmd.rs`, `cap.rs`, `cas_cmd.rs`, `chain_head_cmd.rs`, `doctor.rs`, `init.rs`, `inspect.rs`, `list.rs`, `merge_cmd.rs`, `migrate_keys.rs`, `pki_cmd.rs`, `provenance_cmd.rs`, `rotate.rs`, `sbom_cmd.rs`, `smudge.rs`, `verify.rs`, `verify_chain.rs`); `mod.rs` holds the top-level `Cli`/`CommonArgs` structs, the `Command` subcommand enum, and dispatch; `common.rs` is the `CommonArgs` → `ParseOps` resolution seam (`resolve_policy`, `apply_common`, `apply_config`); `pipeline.rs` pairs input files to outputs and runs the core transforms; `validate.rs` is semantic validation of resolved config (called from `common.rs`); `color.rs` handles terminal colour.
 
 ### Beyond the core pipeline
 
-`src/ledger/` (chain anchors: `anchor.rs` sign/verify, `dag.rs` the parent-checked DAG), `src/merge/` (the region-based merge driver behind `enprot merge`/git merge-file), `src/escrow.rs` (CEK wrapping with password + ML-KEM recovery + OpenPGP recipient paths — `--recovery-key`, `--pgp-pubkey`; powers `enprot rotate`), `src/kemenc.rs` (ML-KEM encryption to recipient pubkeys), `src/capability.rs`/`cappolicy.rs` (capability ledger policy), `src/extfield.rs` (typed extfield views — raw string keys are nameable only there), `src/cas/` (LocalCas plus s3/ipfs/rekor backends behind the `CasStore` trait), `src/policy/` (the `CryptoPolicy` trait + NIST profile), `src/sbom.rs`, `src/i18n.rs`, `src/signer.rs`, `src/pure_rust_crypto.rs`, `src/plugin.rs`.
+`src/ledger/` (chain anchors: `anchor.rs` sign/verify, `dag.rs` the parent-checked DAG), `src/merge/` (the region-based merge driver behind `enprot merge`/git merge-file), `src/resolve/` (the `CONFLICT` resolver behind `enprot resolve`), `src/escrow.rs` (CEK wrapping with password + ML-KEM recovery + OpenPGP recipient paths — `--recovery-key`, `--pgp-pubkey`; powers `enprot rotate`), `src/kemenc.rs` (ML-KEM encryption to recipient pubkeys), `src/capability.rs`/`cappolicy.rs` (capability ledger policy), `src/extfield.rs` (typed extfield views — raw string keys are nameable only there), `src/cas/` (LocalCas plus s3/ipfs/rekor backends behind the `CasStore` trait), `src/policy/` (the `CryptoPolicy` trait + NIST profile), `src/pki.rs` (Ed25519 / ML-DSA / ML-KEM public-key primitives), `src/openpgp.rs` (OpenPGP signatures via rnp-rs), `src/provider.rs` (`SignerProvider` abstraction — `PemSigner` today), `src/signer.rs` (hardware-backed signer trait — PKCS#11/TPM/Secure Enclave tiers), `src/sigstore.rs` (keyless signing, `sigstore` feature), `src/merkle.rs` (Merkle tree over CAS leaves), `src/provenance/` (SLSA-style manifest + attestation), `src/scm/` (supply-chain manifest), `src/audit.rs` (operational audit trail), `src/telemetry.rs` (OpenTelemetry export, `telemetry` feature), `src/output.rs` (JSON envelope with `$schema`), `src/sbom.rs`, `src/i18n.rs` (compile-time locale catalogs), `src/pure_rust_crypto.rs`, `src/plugin.rs`, and the standalone LSP server in `src/bin/enprot-lsp/`.
 
 ### Error handling (src/error.rs)
 
@@ -158,9 +177,11 @@ Same `(password, plaintext)` → same ciphertext → CAS dedup works for encrypt
 ## Testing conventions
 
 - **Unit tests** (`#[cfg(test)] mod tests` inside `src/etree/mod.rs` and `src/cipher.rs`) cover crypto primitives with known-answer vectors.
-- **Integration tests** in `tests/cli/*.rs` drive the compiled binary end-to-end with `assert_cmd`. Test files: `cipher`, `deterministic`, `encrypt_decrypt`, `encrypt_store`, `issue_15`, `misc`, `multi_file`, `pbkdf`, `pipe`, `policy`, `store_fetch`.
+- **Integration tests** in `tests/cli/*.rs` (wired through `tests/cli/mod.rs`; the `integration` target is `tests/tests.rs`) drive the compiled binary end-to-end with `assert_cmd`; one module per subcommand/feature (`cipher`, `deterministic`, `encrypt_decrypt`, `encrypt_store`, `json_output`, `merge_driver`, `rotate`, `scm`, `verify_chain`, …). `tests/cli/snapshots/` holds `insta` snapshots for JSON/text output.
 - **Property tests** in `tests/proptest_roundtrip.rs` and `tests/proptest_invariants.rs` — 256 random inputs per property; round-trip + determinism for the `-det` variants plus store/fetch and CAS invariants.
 - **Conformance** — `tests/rsd-conformance/` (RSD format fixtures) and `tests/cross-version/` (wire-format compatibility across enprot versions).
+- **Fuzzing** — `fuzz/` (cargo-fuzz; targets `parse_no_panic`, `parse_extfields`, `cas_hash_validation`, `conflict_well_formed`, `merge_driver`, `separator_round_trip`; weekly CI in `.github/workflows/fuzz.yml`).
+- **Benches** — `benches/` (criterion: `crypto`, `cas`, `merkle`, `parser`, `comparison`, `parallel_scaling`, `sigstore`, plus the `memory` dhat binary).
 - The traversal contract (ordering, nesting, which kinds descend, depth numbering) is tested once in `src/etree/visitor.rs`; visitors test only their match logic.
 - **Golden files** in `test-data/` encode wire-format contracts.
 - Tests use real Botan, real `ParseOps`, real files. No mocks.
