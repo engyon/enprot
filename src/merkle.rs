@@ -267,8 +267,7 @@ impl MerkleTree {
         let leaf = leaves[idx];
         let mut steps = Vec::new();
         let mut i = idx;
-        for level in 0..self.levels.len() - 1 {
-            let layer = &self.levels[level];
+        for layer in &self.levels[..self.levels.len() - 1] {
             // Sibling is at i^1 (XOR with 1) when pairing exists.
             let sibling_idx = i ^ 1;
             if sibling_idx < layer.len() && sibling_idx != i {
