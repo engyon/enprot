@@ -15,6 +15,13 @@
 
 name: Property-test intensification (TODO 64 verification layer)
 
+env:
+  # ci/install.sh runs with `set -u` and reads both — without them the
+  # Install dependencies step dies on "BOTAN_VERSION: unbound variable"
+  # (same fix as mutants.yml/fuzz.yml).
+  BOTAN_VERSION: 3.7.0
+  PREFIX: /usr
+
 on:
   schedule:
     - cron: "0 4 * * 1"
