@@ -241,6 +241,11 @@ passthrough = [
   "BOTAN_CONFIGURE_DISABLE_MODULES",
   "BOTAN_CONFIGURE_AMALGAMATION",
   "BOTAN_SRC_TARBALL",
+  # rnp-src cmake assumes a Linux build (no CMAKE_SYSTEM_NAME=Windows),
+  # so librnp's `if (WIN32)` HAVE_WIN_STAT probe never runs and mingw
+  # then hits `redefinition of 'struct _stat64'` (file-utils.h). The
+  # leg sets -DHAVE_WIN_STAT=1 to pre-seed the probe's result.
+  "RNP_CMAKE_ARGS",
 ]
 EOF
 

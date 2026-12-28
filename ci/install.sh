@@ -28,7 +28,10 @@ if [ ! -e "$PREFIX/lib/libbotan-3.so" ]; then
   cd ..
 fi
 else
-  brew install botan
+  # --overwrite: on the macos-15-intel runner a Homebrew dependency
+  # upgrade (python@3.15) collides with the preinstalled framework
+  # Python's /usr/local/bin symlinks and aborts the link step.
+  brew install --overwrite botan
 fi
 
 # librnp is required by rnp-rs (OpenPGP signature support). rnp-rs 0.1.6

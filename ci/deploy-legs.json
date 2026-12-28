@@ -80,7 +80,8 @@
       "HOST_CC": "gcc",
       "HOST_CXX": "g++",
       "HOST_AR": "ar",
-      "EXE_NAME": "enprot.exe"
+      "EXE_NAME": "enprot.exe",
+      "RNP_CMAKE_ARGS": "-DHAVE_WIN_STAT=1"
     }
   },
   {
