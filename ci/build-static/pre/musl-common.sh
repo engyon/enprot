@@ -30,11 +30,12 @@ ctx=$(mktemp -d)
 mkdir -p "$ctx/tools"
 
 # The zig entry points, written as real files (no printf-escaping
-# inside the Dockerfile). `filter` strips rustc's
-# --fix-cortex-a53-843419 — rustc (>= the 2026-08-20 stable)
-# passes it for aarch64-unknown-linux-musl as BOTH the bare flag
-# and compound `-Wl,...` (standalone or inside a comma list);
-# zig's ld rejects it outright.
+# inside the Dockerfile). `filter` strips the aarch64
+# --fix-cortex-a53-843419 workaround flag in every shape rustc emits
+# it for aarch64-unknown-linux-musl: bare as
+# -mfix-cortex-a53-843419 (the cc-driver form, seen on stable 1.101),
+# and inside a -Wl,... comma list (standalone or with other args);
+# zig's clang/ld rejects all of them outright.
 for t in cc c++; do
   cat > "$ctx/tools/musl-$t" <<WRAP
 #!/bin/sh
@@ -44,7 +45,7 @@ export ZIG_GLOBAL_CACHE_DIR
 filter() {
   for a in "\$@"; do
     case \$a in
-      --fix-cortex-a53-843419) ;;
+      --fix-cortex-a53-843419|-mfix-cortex-a53-843419) ;;
       -Wl,*)
         segs=\${a#-Wl,}
         out=
@@ -52,7 +53,10 @@ filter() {
         IFS=,
         set -- \$segs
         for seg in "\$@"; do
-          [ "\$seg" = --fix-cortex-a53-843419 ] || out=\${out:+\$out,}\$seg
+          case "\$seg" in
+            --fix-cortex-a53-843419|-mfix-cortex-a53-843419) ;;
+            *) out=\${out:+\$out,}\$seg ;;
+          esac
         done
         IFS=\$oldifs
         [ -n "\$out" ] && printf '%s\n' "-Wl,\$out"
