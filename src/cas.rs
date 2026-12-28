@@ -708,12 +708,12 @@ mod backend_tests {
         assert!(err.to_string().contains("cannot serve scheme"), "{err}");
     }
 
-    /// Live round-trip against a real (or MinIO) endpoint. Opt-in:
+    /// Live round-trip against a real S3 endpoint. Opt-in:
     /// set ENPROT_S3_TEST_SPEC (e.g. s3://bucket/cas-test/) plus the
     /// standard object_store env (AWS_ACCESS_KEY_ID,
-    /// AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION, and for MinIO also
-    /// AWS_ENDPOINT_URL + AWS_ALLOW_HTTP=1). CI runs this against a
-    /// MinIO service container.
+    /// AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION, and for a local
+    /// endpoint also AWS_ENDPOINT_URL + AWS_ALLOW_HTTP=1). CI runs
+    /// this against rclone serve s3.
     #[cfg(feature = "cas-s3")]
     #[test]
     fn s3_live_round_trip_when_configured() {
