@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# OHOS NDK setup. Downloads ohos-sdk-public + LLVM-19 from the
-# OpenHarmony daily_build API and extracts them.
+# OHOS NDK setup. Downloads ohos-sdk-public from the OpenHarmony
+# daily_build API, extracts it, and lays the SDK's bundled native
+# toolchain out as the NDK.
 #
 # Reference impl: https://github.com/hqzing/ohos-node/blob/main/build.sh
 # Porting guide:  docs/ohos-porting-guide.md
@@ -11,9 +12,8 @@
 #
 # Outputs (under $PREFIX):
 #   ohos-sdk/linux/toolchains/lib/binary-sign-tool
-#   ohos-sdk/linux/native/llvm/bin/clang       # if native-*.zip is extracted
-#   llvm-19/llvm/bin/aarch64-unknown-linux-ohos-clang++
-#   llvm-19/sysroot/aarch64-linux-ohos/usr/... # per-arch sysroot
+#   llvm-19/llvm/bin/aarch64-unknown-linux-ohos-clang++   # from native/llvm
+#   llvm-19/sysroot/aarch64-linux-ohos/usr/...            # from native/sysroot
 #
 # Environment:
 #   NDK_TRIPLE    aarch64-linux-ohos (default) | armv7-linux-ohos | x86_64-linux-ohos
@@ -76,13 +76,9 @@ query_component() {
 }
 
 SDK_URL=$(query_component "ohos-sdk-public" | jq -r '.data.list.dataList[0].obsPath')
-LLVM_URL=$(query_component "LLVM-19"        | jq -r '.data.list.dataList[0].obsPath')
 
 if [ -z "$SDK_URL" ] || [ "$SDK_URL" = "null" ]; then
   echo "failed to resolve ohos-sdk-public URL" >&2; exit 1;
-fi
-if [ -z "$LLVM_URL" ] || [ "$LLVM_URL" = "null" ]; then
-  echo "failed to resolve LLVM-19 URL" >&2; exit 1;
 fi
 
 # --- SDK is a tar.gz containing ohos-sdk/{linux,windows}/<*.zip> --------
@@ -114,27 +110,21 @@ for z in *.zip; do
   rm -f "$z"
 done
 
-# --- LLVM-19 is a tar.gz containing two inner tarballs -----------------
+# --- Toolchain + sysroot come from the SDK's native package ------------
+# The separate LLVM-19 daily_build component is gone from the CDN
+# (every dated artifact returns 403), but the SDK's own native zip
+# ships the same toolchain: native/llvm (clang, including the
+# aarch64-unknown-linux-ohos-clang++ driver and libc++) and
+# native/sysroot (usr/{include,lib} per triple). Lay them out under
+# llvm-19/ exactly as the old LLVM-19 download did, so every downstream
+# path in ohos.yml and ci/build-botan-ohos.sh stays unchanged.
 cd "$PREFIX"
-echo "Downloading LLVM-19 from $LLVM_URL"
-curl --retry 5 --retry-delay 5 --retry-all-errors -fSL "$LLVM_URL" -o "$PREFIX/llvm-19.tar.gz"
-
-mkdir -p llvm-19
-tar -zxf llvm-19.tar.gz -C llvm-19
-rm -f llvm-19.tar.gz
-
-# Inside llvm-19/ there are two more tarballs to extract:
-#   llvm-linux-x86_64.tar.gz     → llvm-19/llvm/{bin,lib,...}
-#   ohos-sysroot.tar.gz          → llvm-19/sysroot/<triple>/usr/...
-cd "$PREFIX/llvm-19"
-if [ -f llvm-linux-x86_64.tar.gz ]; then
-  tar -zxf llvm-linux-x86_64.tar.gz
-  rm -f llvm-linux-x86_64.tar.gz
-fi
-if [ -f ohos-sysroot.tar.gz ]; then
-  tar -zxf ohos-sysroot.tar.gz
-  rm -f ohos-sysroot.tar.gz
-fi
+NATIVE="$PREFIX/ohos-sdk/linux/native"
+[ -d "$NATIVE/llvm" ] || { echo "SDK native llvm not found at $NATIVE/llvm" >&2; exit 1; }
+[ -d "$NATIVE/sysroot" ] || { echo "SDK native sysroot not found at $NATIVE/sysroot" >&2; exit 1; }
+mkdir -p llvm-19/sysroot
+mv "$NATIVE/llvm" llvm-19/llvm
+mv "$NATIVE/sysroot" "llvm-19/sysroot/$NDK_TRIPLE"
 
 # --- Sanity checks -----------------------------------------------------
 if [ ! -x "$NDK_CLANGXX" ]; then
