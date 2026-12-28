@@ -181,11 +181,12 @@ flate2         = "1"
 # no transitive deps on the platforms we ship.
 whoami         = "2"
 # OpenPGP signature support via librnp (the OpenPGP C library from
-# Ribose). rnp-rs 0.1.10 + the `vendored` feature uses rnp-src to
-# build librnp + json-c + sexpp from source — eliminates the need
-# for system-installed librnp/json-c/bzip2/zlib in CI and deploy.
+# Ribose). rnp-rs >= 0.1.21 needs librnp 0.19 (rnp-sys bindgen FFI);
+# the `vendored` feature builds librnp + deps from source via rnp-src
+# — eliminates the need for system-installed librnp/json-c/bzip2/zlib
+# in CI and deploy. Everything <= 0.1.20 is yanked on crates.io.
 # The `vendored-rnp` feature below exposes this as a build-time opt-in.
-rnp-rs         = "0.1.10"
+rnp-rs         = ">=0.1.21, <0.2"
 
 # botan-sys unconditionally calls `pkg-config` when its `pkg-config`
 # feature is on. Windows runners don't ship pkg-config. Split per
@@ -212,7 +213,7 @@ botan = { version = "0.11", default-features = false, features = ["botan3", "sta
 # test RNG/keygen with the same per-target feature split as the main
 # dependency — a bare pkg-config feature broke Windows, which has no
 # pkg-config and builds the static botan instead.
-rnp-rs = "0.1.10"
+rnp-rs = ">=0.1.21, <0.2"
 tempfile    = "3"
 assert_cmd  = "2"
 predicates  = "3"

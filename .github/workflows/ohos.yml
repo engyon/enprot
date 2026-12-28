@@ -104,14 +104,14 @@ jobs:
         with:
           path: |
             ${{ env.NDK_PREFIX }}/rnp-build
-          key: ohos-rnp-0.18.1-${{ env.NDK_TRIPLE }}-${{ hashFiles('ci/build-rnp-ohos.sh') }}
+          key: ohos-rnp-0.19.0-rc.2-${{ env.NDK_TRIPLE }}-${{ hashFiles('ci/build-rnp-ohos.sh') }}
 
       - name: Cross-compile librnp + deps (static)
         if: steps.cache-rnp.outputs.cache-hit != 'true'
         run: |
           bash ci/build-rnp-ohos.sh \
             --prefix ${{ env.NDK_PREFIX }} \
-            --rnp-version 0.18.1 \
+            --rnp-version 0.19.0-rc.2 \
             --ndk-triple ${{ env.NDK_TRIPLE }}
 
       - name: Build enprot

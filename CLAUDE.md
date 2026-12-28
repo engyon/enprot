@@ -17,7 +17,7 @@ It also depends on **librnp** (the OpenPGP C library from Ribose) via `rnp-rs` f
 - **zlib 1.3.1** — CMake with `BUILD_SHARED_LIBS=OFF`; `zlibstatic.lib` is renamed to `zlib.lib` so both rnp's `find_package(ZLIB)` and enprot's `static=zlib` link directive resolve.
 - **Botan 3** — `configure.py --build-targets=static --msvc-runtime=MT` (static archive, no `botan-3.dll`).
 - **json-c 0.17** — CMake with `BUILD_SHARED_LIBS=OFF`.
-- **librnp 0.18.1** — CMake, `--target librnp` only (CLI tools skipped). Uses tronkko/dirent for POSIX dir API on MSVC. `cmake --install` partially fails (tries to install unbuilt `rnp.exe`) — tolerated.
+- **librnp 0.19.0-rc.2** — CMake, `--target librnp` only (CLI tools skipped). Uses tronkko/dirent for POSIX dir API on MSVC. `cmake --install` partially fails (tries to install unbuilt `rnp.exe`) — tolerated.
 
 The `botan` crate dependency is split per target in `Cargo.toml`: Unix uses `pkg-config`, Windows uses `static` (no pkg-config, which isn't available on Windows runners). `build.rs` emits `cargo:rustc-link-lib` for json-c/sexpp/bzip2/zlib. `RUSTFLAGS=-L native=$PREFIX/lib` is set globally via `GITHUB_ENV` so botan-sys can resolve `botan-3.lib` during its own build script.
 

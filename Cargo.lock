@@ -336,9 +336,9 @@ dependencies = [
 
 [[package]]
 name = "botan-src"
-version = "0.31200.0"
+version = "0.31401.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dce062ff9328d757ea205177cab939e6ce2aeb7a64bb559263fbe9251c5b1f5b"
+checksum = "6e6f5468c8b160c6016ea130c813a29767420c837a0235827343cf3cf9bbcd37"
 dependencies = [
  "lzma-rs",
  "sha2",
@@ -2655,27 +2655,35 @@ dependencies = [
 
 [[package]]
 name = "rnp-rs"
-version = "0.1.11"
+version = "0.1.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d4c32a111f1eb0b5d8313cacd4507b90615a4d7e2639894952fffd3a0b0ebea"
+checksum = "5236b26b9fd3ba5c4c91f5a239bfad39904ede7e701260ead46094aad630b49b"
 dependencies = [
- "bindgen",
- "pkg-config",
- "rnp-src",
+ "rnp-sys",
  "snafu",
 ]
 
 [[package]]
 name = "rnp-src"
-version = "0.2.0"
+version = "0.3.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5e58977a76b203e920c5a96ec925fe3e126fe33f81a26681f8d3a834ad42e09c"
+checksum = "223036efbe475ce16dd216182b42a913fc3280a14e2c6f5d875d5458d968242a"
 dependencies = [
  "botan-src",
- "cmake",
  "flate2",
  "tar",
  "ureq",
+]
+
+[[package]]
+name = "rnp-sys"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "45bad458b07d72ad11c2164a69eed9e87e0533d91af8760d9cb8606baf2ffb50"
+dependencies = [
+ "bindgen",
+ "pkg-config",
+ "rnp-src",
 ]
 
 [[package]]

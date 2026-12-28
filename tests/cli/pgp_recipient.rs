@@ -4,22 +4,26 @@
 // the OpenPGP recipient path builds on.
 
 use rnp::key::{ExportFlags, LoadSaveFlags};
-use rnp::{Algorithm, Context, Decryptor, Encryptor, KeyBuilder, KeyUsage, Output};
+use rnp::{Context, Decryptor, Encryptor, Output};
+
+/// Build a recipient key that librnp 0.19's default security profile
+/// accepts: an Ed25519 primary plus an X25519 encryption subkey
+/// (librnp's rnp_generate_key_25519). RSA keys can no longer be
+/// generated — librnp 0.19 deprecates RSA for encryption (security
+/// profile).
+fn recipient_key<'ctx>(ctx: &'ctx Context, userid: &str) -> rnp::Key<'ctx> {
+    rnp::generate_key_25519(ctx, userid).unwrap()
+}
 
 #[test]
 fn rnp_encrypt_roundtrip() {
     let gen_ctx = Context::new().unwrap();
-    let key = KeyBuilder::new(Algorithm::Rsa)
-        .bits(2048)
-        .userid("spike <spike@example.com>")
-        .add_usage(KeyUsage::EncryptComms)
-        .build(&gen_ctx)
-        .unwrap();
+    let key = recipient_key(&gen_ctx, "spike <spike@example.com>");
     let pub_arm = key
-        .export(ExportFlags::ARMORED | ExportFlags::PUBLIC)
+        .export(ExportFlags::ARMORED | ExportFlags::PUBLIC | ExportFlags::SUBKEYS)
         .unwrap();
     let sec_arm = key
-        .export(ExportFlags::ARMORED | ExportFlags::SECRET)
+        .export(ExportFlags::ARMORED | ExportFlags::SECRET | ExportFlags::SUBKEYS)
         .unwrap();
     assert!(String::from_utf8_lossy(&pub_arm).contains("BEGIN PGP PUBLIC KEY"));
 
@@ -52,24 +56,19 @@ fn rnp_encrypt_roundtrip() {
 // decrypt works password-less via --key-file with the secret.
 #[test]
 fn encrypt_to_pgp_recipient_and_decrypt_with_secret() {
+    use rnp::Context;
     use rnp::key::ExportFlags;
-    use rnp::{Algorithm, Context, KeyBuilder, KeyUsage};
     use std::fs;
 
     let ctx = Context::new().unwrap();
-    let key = KeyBuilder::new(Algorithm::Rsa)
-        .bits(2048)
-        .userid("e2e <e2e@example.com>")
-        .add_usage(KeyUsage::EncryptComms)
-        .build(&ctx)
-        .unwrap();
+    let key = recipient_key(&ctx, "e2e <e2e@example.com>");
     let pub_arm = String::from_utf8(
-        key.export(ExportFlags::ARMORED | ExportFlags::PUBLIC)
+        key.export(ExportFlags::ARMORED | ExportFlags::PUBLIC | ExportFlags::SUBKEYS)
             .unwrap(),
     )
     .unwrap();
     let sec_arm = String::from_utf8(
-        key.export(ExportFlags::ARMORED | ExportFlags::SECRET)
+        key.export(ExportFlags::ARMORED | ExportFlags::SECRET | ExportFlags::SUBKEYS)
             .unwrap(),
     )
     .unwrap();
@@ -130,26 +129,21 @@ fn encrypt_to_pgp_recipient_and_decrypt_with_secret() {
 // A secret key that is NOT a recipient must not decrypt.
 #[test]
 fn wrong_pgp_secret_key_fails() {
+    use rnp::Context;
     use rnp::key::ExportFlags;
-    use rnp::{Algorithm, Context, KeyBuilder, KeyUsage};
     use std::fs;
 
     let mk = || {
         let ctx = Context::new().unwrap();
-        let key = KeyBuilder::new(Algorithm::Rsa)
-            .bits(2048)
-            .userid("k <k@example.com>")
-            .add_usage(KeyUsage::EncryptComms)
-            .build(&ctx)
-            .unwrap();
+        let key = recipient_key(&ctx, "k <k@example.com>");
         (
             String::from_utf8(
-                key.export(ExportFlags::ARMORED | ExportFlags::PUBLIC)
+                key.export(ExportFlags::ARMORED | ExportFlags::PUBLIC | ExportFlags::SUBKEYS)
                     .unwrap(),
             )
             .unwrap(),
             String::from_utf8(
-                key.export(ExportFlags::ARMORED | ExportFlags::SECRET)
+                key.export(ExportFlags::ARMORED | ExportFlags::SECRET | ExportFlags::SUBKEYS)
                     .unwrap(),
             )
             .unwrap(),
