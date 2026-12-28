@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.81](https://github.com/engyon/enprot/compare/enprot-v0.5.80...enprot-v0.5.81) - 2026-12-28
+
+### Fixed
+
+- *(deploy)* strip -mfix-cortex-a53-843419 for zig on aarch64-musl
+- *(deploy)* musl legs — follow the cross-rs archiver rename, pin images
+
+### Other
+
+- rnp-rs 0.1.22 + librnp 0.19.0-rc.2
+
 ## [0.5.80](https://github.com/engyon/enprot/compare/enprot-v0.5.79...enprot-v0.5.80) - 2026-12-27
 
 ### Fixed
