@@ -3,9 +3,9 @@ name: ohos
 # Cross-compile enprot + Botan for aarch64-linux-ohos (OpenHarmony).
 # See TODO.finalize/51-ohos-build-target.md for the design.
 #
-# Until the cross-compilation is verified green on CI, this workflow
-# is non-blocking (continue-on-error). Once stable, drop the
-# continue-on-error flag and add `ohos` to required status checks.
+# Cross-compiled green on CI since the SDK-native toolchain fix
+# (#541); the job is blocking again (continue-on-error removed).
+# Follow-up: add `ohos` to the branch-protection required checks.
 #
 # Reference impl: https://gist.github.com/ronaldtse/78b6b610cfa00ead8fb3b8f935afaa3b
 
@@ -37,7 +37,6 @@ jobs:
   build-aarch64-linux-ohos:
     name: Build aarch64-linux-ohos
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
