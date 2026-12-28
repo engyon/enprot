@@ -54,13 +54,14 @@ jobs:
 
       - name: Install Botan + librnp (macos)
         if: runner.os == 'macOS'
-        run: |
-          brew install botan rnp
-          brew link --overwrite rnp || true
+        env:
+          BOTAN_VERSION: "3.7.0"
+          PREFIX: /usr/local
+        run: ./ci/install.sh
 
       - name: Build libenprot
         env:
-          PKG_CONFIG_PATH: ${{ runner.os == 'Linux' && '/usr/lib/pkgconfig' || '' }}
+          PKG_CONFIG_PATH: ${{ runner.os == 'Linux' && '/usr/lib/pkgconfig' || '/usr/local/lib/pkgconfig' }}
         shell: bash
         run: cargo build --release --lib
 
@@ -115,13 +116,14 @@ jobs:
 
       - name: Install Botan + librnp (macos)
         if: runner.os == 'macOS'
-        run: |
-          brew install botan rnp
-          brew link --overwrite rnp || true
+        env:
+          BOTAN_VERSION: "3.7.0"
+          PREFIX: /usr/local
+        run: ./ci/install.sh
 
       - name: Build libenprot
         env:
-          PKG_CONFIG_PATH: ${{ runner.os == 'Linux' && '/usr/lib/pkgconfig' || '' }}
+          PKG_CONFIG_PATH: ${{ runner.os == 'Linux' && '/usr/lib/pkgconfig' || '/usr/local/lib/pkgconfig' }}
         shell: bash
         run: cargo build --release --lib
 
