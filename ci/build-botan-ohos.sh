@@ -85,6 +85,11 @@ cd "$SRC_DIR"
 # musl/Linux-based; the target-specific bits come from --cc-abi-flags
 # (using NDK_TRIPLE since clang normalizes aarch64-linux-ohos ↔
 # aarch64-unknown-linux-ohos).
+# --without-os-features=explicit_bzero: Botan's linux profile assumes
+# the libc declares explicit_bzero, but the OHOS SDK sysroot headers
+# (26.1.0.31) don't; without the flag mem_utils.cpp fails with
+# "no member named 'explicit_bzero'". Botan falls back to a volatile
+# memset loop — same behaviour as other platforms lacking it.
 # --build-targets=static produces libbotan-3.a (no .so to code-sign).
 python3 ./configure.py \
   --cc=clang \
@@ -92,6 +97,7 @@ python3 ./configure.py \
   --cc-abi-flags="--target=$NDK_TRIPLE --sysroot=$SYSROOT" \
   --cpu="$BOTAN_CPU" \
   --os=linux \
+  --without-os-features=explicit_bzero \
   --build-targets=static \
   --minimized-build \
   --enable-modules="$BOTAN_MODULES" \
