@@ -31,6 +31,15 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         python: ["3.9", "3.12"]
+        exclude:
+          # ubuntu-latest is 26.04, where setup-python has no 3.9
+          # ("The version '3.9' with architecture 'x64' was not found
+          # for Ubuntu 26.04") — pin the Python 3.9 Linux leg to 24.04.
+          - os: ubuntu-latest
+            python: "3.9"
+        include:
+          - os: ubuntu-24.04
+            python: "3.9"
     steps:
       - uses: actions/checkout@v7
 
