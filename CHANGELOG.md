@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.83](https://github.com/engyon/enprot/compare/enprot-v0.5.82...enprot-v0.5.83) - 2026-12-28
+
+### Other
+
+- *(verification)* set BOTAN_VERSION/PREFIX env for ci/install.sh
+- *(bindings)* source-install Botan + librnp 0.19 on macOS too
+- *(bindings)* pin the Python 3.9 Linux leg to ubuntu-24.04
+
 ## [0.5.82](https://github.com/engyon/enprot/compare/enprot-v0.5.81...enprot-v0.5.82) - 2026-12-28
 
 ### Fixed

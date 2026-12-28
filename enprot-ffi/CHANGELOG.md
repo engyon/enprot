@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.80](https://github.com/engyon/enprot/compare/enprot-ffi-v0.5.79...enprot-ffi-v0.5.80) - 2026-12-28
+
+### Other
+
+- updated the following local packages: enprot
+
 ## [0.5.79](https://github.com/engyon/enprot/compare/enprot-ffi-v0.5.78...enprot-ffi-v0.5.79) - 2026-12-28
 
 ### Other
