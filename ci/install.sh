@@ -28,10 +28,23 @@ if [ ! -e "$PREFIX/lib/libbotan-3.so" ]; then
   cd ..
 fi
 else
-  # --overwrite: on the macos-15-intel runner a Homebrew dependency
-  # upgrade (python@3.15) collides with the preinstalled framework
-  # Python's /usr/local/bin symlinks and aborts the link step.
-  brew install --overwrite botan
+  # macOS: build Botan from source like Linux. `brew install botan` on
+  # the macos-15-intel runner has no bottle, so brew builds it and
+  # pulls build-dep python@3.15 — whose link step collides with the
+  # runner's framework Python symlinks (/usr/local/bin/idle3.15 ...)
+  # and aborts the job (`brew install --overwrite` does not reach a
+  # dependency's link step). The source build needs only the runner's
+  # Xcode CLT python3/clang and a pkg-config for botan-sys's probe.
+  if [ ! -e "$PREFIX/lib/libbotan-3.dylib" ]; then
+    command -v pkg-config >/dev/null 2>&1 || brew install pkgconf
+    git clone --depth 1 --branch "$BOTAN_VERSION" https://github.com/randombit/botan
+    cd botan
+    ./configure.py --prefix="$PREFIX" --without-documentation --build-targets=shared \
+      --minimized-build --enable-modules=$BOTAN_MODULES --cxxflags=-std=c++20
+    make -j"$(sysctl -n hw.ncpu)"
+    sudo make install
+    cd ..
+  fi
 fi
 
 # librnp is required by rnp-rs (OpenPGP signature support). rnp-rs 0.1.6
