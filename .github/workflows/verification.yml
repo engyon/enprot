@@ -45,5 +45,10 @@ jobs:
         run: cargo test --release --test proptest_roundtrip --test proptest_invariants -- --nocapture
       - name: Cryptographic KATs (known-answer tests)
         run: cargo test --release --lib cipher
-      - name: Stream-vs-memory byte-identity (CAS round-trip, parse round-trip)
-        run: cargo test --release --test integration parse_round_trip streaming_byte_identity
+      - name: Stream-vs-memory byte-identity + passthrough round-trip
+        # Filters go after `--` (libtest takes several, OR-ed). The
+        # original names (parse_round_trip, streaming_byte_identity)
+        # matched no test and the two-arg form is not valid cargo
+        # syntax — it only went unnoticed because the job used to die
+        # at Install dependencies.
+        run: cargo test --release --test integration -- streaming_matches_default_path success_on_no_operation
