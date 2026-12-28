@@ -18,7 +18,7 @@ PREFIX="/usr/local"
 if [ "$(uname)" = "Darwin" ]; then
   PREFIX="/usr/local"
 fi
-RNP_VERSION="0.18.1"
+RNP_VERSION="0.19.0-rc.2"
 SRC_DIR="$(mktemp -d)"
 
 while [ $# -gt 0 ]; do

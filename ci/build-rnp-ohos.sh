@@ -16,7 +16,7 @@
 #
 # Usage:
 #   ci/build-rnp-ohos.sh --prefix ext/ohos \
-#                        [--rnp-version 0.18.1] \
+#                        [--rnp-version 0.19.0-rc.2] \
 #                        [--ndk-triple aarch64-linux-ohos] \
 #                        [--rust-target aarch64-unknown-linux-ohos]
 #
@@ -33,7 +33,7 @@
 set -euo pipefail
 
 PREFIX=""
-RNP_VERSION="0.18.1"
+RNP_VERSION="0.19.0-rc.2"
 NDK_TRIPLE="${NDK_TRIPLE:-aarch64-linux-ohos}"
 RUST_TARGET="${RUST_TARGET:-aarch64-unknown-linux-ohos}"
 

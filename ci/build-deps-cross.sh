@@ -70,7 +70,7 @@ make -j"$NPROC" install
 cd -
 
 # ---------- librnp ----------
-RNP_VER=0.18.1
+RNP_VER=0.19.0-rc.2
 git clone --branch "v$RNP_VER" --depth 1 --recursive https://github.com/rnpgp/rnp.git /tmp/rnp
 mkdir -p /tmp/rnp/build
 cd /tmp/rnp/build

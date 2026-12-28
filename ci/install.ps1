@@ -109,7 +109,7 @@ if (-not $stackCacheHit) {
   Pop-Location
 
   # -------------------- 3. librnp --------------------
-  $RNP_VERSION = "0.18.1"
+  $RNP_VERSION = "0.19.0-rc.2"
   & git clone --branch "v$RNP_VERSION" --depth 1 https://github.com/rnpgp/rnp.git "$WORKDIR\rnp-src"
   Push-Location -LiteralPath "$WORKDIR\rnp-src"
   & git submodule update --init --recursive
