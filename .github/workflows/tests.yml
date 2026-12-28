@@ -186,12 +186,20 @@ jobs:
 
   cas-s3:
     # Live round-trip of the S3 CAS backend (TODO.complete/27)
-    # against MinIO — SigV4 signing, PUT/GET/HEAD/LIST/DELETE, hash
-    # verification, and NotFound mapping, exercised for real. The
+    # against an S3 server — SigV4 signing, PUT/GET/HEAD/LIST/DELETE,
+    # hash verification, and NotFound mapping, exercised for real. The
     # backend itself compiles under the default gates via the
     # feature's cfg walls; this job is the only place the feature is
     # TESTED, so it doubles as the rot-guard for the cas-s3 surface.
-    name: CAS S3 backend (MinIO)
+    #
+    # Server: rclone's `serve s3`. MinIO's community images were pulled
+    # from Docker Hub / quay.io and dl.min.io now 410s, so the old
+    # minio/minio + mc setup is dead. In rclone serve s3 a bucket is a
+    # directory under the served root (created on the host before the
+    # container starts — no bucket-create API call needed), and
+    # --auth-key makes the server enforce SigV4 like MinIO did
+    # (unsigned requests get 403).
+    name: CAS S3 backend (rclone)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -203,37 +211,33 @@ jobs:
       ENPROT_S3_TEST_SPEC: s3://enprot-cas-test/cas/
     steps:
       - uses: actions/checkout@v7
-      # Not a `services:` container: GitHub's service support can't pass
-      # the `server /data` command the official minio/minio image
-      # requires, and the bitnami catalog was restructured in 2025
-      # (bitnami/minio:latest no longer exists). A background docker
-      # run with explicit args is the canonical-image equivalent.
-      - name: Start MinIO (background)
+      - name: Start S3 server (rclone serve s3, background)
         run: |
-          docker run -d --name minio -p 9000:9000 \
-            -e MINIO_ROOT_USER=minioadmin -e MINIO_ROOT_PASSWORD=minioadmin \
-            minio/minio:latest server /data
+          mkdir -p "$RUNNER_TEMP/s3/enprot-cas-test"
+          docker run -d --name s3 -p 9000:9000 \
+            -v "$RUNNER_TEMP/s3:/data" \
+            rclone/rclone:1.76.1 serve s3 /data \
+              --auth-key minioadmin,minioadmin --addr :9000
+      - name: Wait for S3 server
+        # Unsigned requests get a 403 once the server is listening, so
+        # any HTTP response is a readiness signal.
+        run: |
+          set -euxo pipefail
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:9000/ || true)
+            if [ "$code" = "403" ]; then
+              echo "s3 ready after ${i} probes"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "s3 server never came up" >&2
+          docker logs s3 || true
+          exit 1
       - name: Install rust toolchain
         uses: dtolnay/rust-toolchain@stable
       - name: Install dependencies
         run: ./ci/install.sh
-      - name: Create test bucket (mc; waits for MinIO readiness)
-        # The S3 API needs SigV4-signed requests — curl with basic
-        # auth gets a 403 — so bucket creation goes through the
-        # MinIO client, whose alias-set also doubles as the
-        # readiness probe.
-        run: |
-          set -euxo pipefail
-          curl -fsSL https://dl.min.io/client/mc/release/linux-amd64/mc -o /tmp/mc
-          chmod +x /tmp/mc
-          for i in $(seq 1 30); do
-            if /tmp/mc alias set local http://localhost:9000 minioadmin minioadmin >/dev/null 2>&1; then
-              echo "minio ready after ${i} probes"
-              break
-            fi
-            sleep 2
-          done
-          /tmp/mc mb --ignore-existing local/enprot-cas-test
       - name: Test S3 backend
         run: "cargo test --verbose --features vendored-rnp,cas-s3 --lib cas::"
 
