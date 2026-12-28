@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.82](https://github.com/engyon/enprot/compare/enprot-v0.5.81...enprot-v0.5.82) - 2026-12-28
+
+### Fixed
+
+- *(deploy)* build Botan from source on macOS (drop brew botan)
+- *(ohos)* pass CMAKE_POLICY_VERSION_MINIMUM=3.5 to the librnp dep cmakes
+- *(ohos)* disable explicit_bzero OS feature for Botan on OHOS
+- *(deploy)* macos-intel brew link conflict + mingw HAVE_WIN_STAT
+
+### Other
+
+- *(ohos)* take the toolchain + sysroot from the SDK native package
+- Merge pull request #540 from engyon/fix/deploy-macos-brew-mingw-stat
+- run the S3 CAS test against rclone serve s3
+
 ## [0.5.81](https://github.com/engyon/enprot/compare/enprot-v0.5.80...enprot-v0.5.81) - 2026-12-28
 
 ### Fixed
