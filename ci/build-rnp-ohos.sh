@@ -117,6 +117,7 @@ cmake -S "zlib-$ZLIB_VERSION" -B "zlib-$ZLIB_VERSION/build" \
   -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN_FILE" \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$INSTALL_PREFIX"
 cmake --build "zlib-$ZLIB_VERSION/build" --parallel "$(nproc)"
 cmake --install "zlib-$ZLIB_VERSION/build"
@@ -153,6 +154,7 @@ cmake -S json-c-src -B json-c-src/build \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_SHARED_LIBS=OFF \
   -DBUILD_TESTING=OFF \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$INSTALL_PREFIX"
 cmake --build json-c-src/build --parallel "$(nproc)"
 cmake --install json-c-src/build
@@ -173,6 +175,7 @@ cmake -S sexpp-src -B sexpp-src/build \
   -DBUILD_TESTING=OFF \
   -DSEXPP_BUILD_TESTS=OFF \
   -DSEXPP_TESTS=OFF \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$INSTALL_PREFIX"
 # Build only the sexpp library target — not the tests. CMake's
 # gtest_discover_tests tries to execute cross-compiled binaries
@@ -214,6 +217,7 @@ cmake -S rnp-src -B rnp-src/build \
   -DENABLE_PQC=OFF \
   -DENABLE_CRYPTO_REFRESH=OFF \
   -DCRYPTO_BACKEND=botan \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$INSTALL_PREFIX" \
   -DCMAKE_PREFIX_PATH="$INSTALL_PREFIX" \
   -DBotan3_DIR="$INSTALL_PREFIX/lib/cmake/Botan-3" \

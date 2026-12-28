@@ -43,9 +43,11 @@ PREFIX="$(cd "$PREFIX" && pwd)"
 # the build dir.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# Sysroot is in LLVM-19 (per-arch layout). The SDK's multiarch sysroot
-# at ohos-sdk/linux/native/sysroot is wrong for direct clang invocation
-# (it's only useful via ohos.toolchain.cmake, which we don't use).
+# The sysroot is the SDK's native/sysroot (multiarch, usr/{include,lib}
+# per triple), which ci/setup-ohos-ndk.sh places at llvm-19/sysroot/
+# <triple>. It works with direct clang invocation as long as --target
+# uses the NDK triple spelling (aarch64-linux-ohos) — the same spelling
+# the SDK's own ohos.toolchain.cmake passes via CMAKE_C_COMPILER_TARGET.
 SYSROOT="$PREFIX/llvm-19/sysroot/$NDK_TRIPLE"
 # NDK clang binaries use hyphens throughout (e.g. aarch64-unknown-linux-ohos-clang++).
 NDK_CLANGXX="$PREFIX/llvm-19/llvm/bin/${RUST_TARGET}-clang++"
@@ -83,6 +85,11 @@ cd "$SRC_DIR"
 # musl/Linux-based; the target-specific bits come from --cc-abi-flags
 # (using NDK_TRIPLE since clang normalizes aarch64-linux-ohos ↔
 # aarch64-unknown-linux-ohos).
+# --without-os-features=explicit_bzero: Botan's linux profile assumes
+# the libc declares explicit_bzero, but the OHOS SDK sysroot headers
+# (26.1.0.31) don't; without the flag mem_utils.cpp fails with
+# "no member named 'explicit_bzero'". Botan falls back to a volatile
+# memset loop — same behaviour as other platforms lacking it.
 # --build-targets=static produces libbotan-3.a (no .so to code-sign).
 python3 ./configure.py \
   --cc=clang \
@@ -90,6 +97,7 @@ python3 ./configure.py \
   --cc-abi-flags="--target=$NDK_TRIPLE --sysroot=$SYSROOT" \
   --cpu="$BOTAN_CPU" \
   --os=linux \
+  --without-os-features=explicit_bzero \
   --build-targets=static \
   --minimized-build \
   --enable-modules="$BOTAN_MODULES" \
