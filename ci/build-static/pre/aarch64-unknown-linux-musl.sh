@@ -5,7 +5,12 @@
 set -euxo pipefail
 
 ZIG_TARGET=aarch64-linux-musl
-MUSL_AR=aarch64-linux-musl-ar
+# Full-triple name: cross-rs's current image ships the toolchain
+# under /x-tools/<triple>/bin, where the archiver is
+# aarch64-unknown-linux-musl-ar (the older aarch64-linux-musl-ar sat
+# in /usr/local/bin and no longer exists). Verified by
+# `docker run ... command -v` against the pinned image below.
+MUSL_AR=aarch64-unknown-linux-musl-ar
 # Repo-relative, not $0-relative: GitHub Actions sources build
 # scripts through a temp wrapper, so $0 is the wrapper's path.
 . ci/build-static/pre/musl-common.sh
