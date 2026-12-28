@@ -10,7 +10,8 @@
 # autodetect as a conventional cross toolchain.
 #
 # Caller sets ZIG_TARGET (e.g. x86_64-linux-musl) and MUSL_AR
-# (the image's musl-cross-make archiver, e.g. x86_64-linux-musl-ar).
+# (the image's musl-cross-make archiver, e.g.
+# x86_64-unknown-linux-musl-ar under /x-tools/<triple>/bin).
 #
 # rnp-rs's vendored feature ALSO builds a HOST librnp for bindgen
 # (see wrappers.sh) — so the compiler env points at OUT_DIR-
@@ -66,8 +67,22 @@ WRAP
   chmod +x "$ctx/tools/musl-$t"
 done
 
+# Pinned by digest instead of :main — cross-rs rebuilt :main and
+# relocated the toolchain from /usr/local/bin/<arch>-linux-musl-* to
+# /x-tools/<triple>/bin/<triple>-*, which cost the v0.5.80 deploy both
+# musl legs. A pin turns the next rebuild into a deliberate bump
+# instead of a surprise; when bumping, re-verify MUSL_AR against the
+# new image (the preflight below fails fast if it moved again).
+case "$TARGET" in
+  x86_64-unknown-linux-musl)
+    CROSS_IMAGE="ghcr.io/cross-rs/$TARGET@sha256:94255640491aeeac9435a9c503160358851100f9b34b4734c76333dab060c4a0" ;;
+  aarch64-unknown-linux-musl)
+    CROSS_IMAGE="ghcr.io/cross-rs/$TARGET@sha256:77f8bf8e49f0280a0a7779d2af7654b3507678b9038b564b9a47ebdb0c7c5805" ;;
+  *) echo "no pinned cross image for target $TARGET" >&2; exit 1 ;;
+esac
+
 cat > "$ctx/Dockerfile" <<EOF
-FROM ghcr.io/cross-rs/$TARGET:main
+FROM $CROSS_IMAGE
 
 RUN apt-get -y update && \\
     apt-get -y install --no-install-recommends \\
@@ -87,7 +102,16 @@ EOF
 . ci/build-static/pre/wrappers.sh
 make_wrappers "$ctx" "$TARGET" musl-cc musl-c++ "$MUSL_AR" musl-c++ clang clang++
 
-docker build -t "$img" "$ctx"
+# The cross-rs images are amd64-only (the toolchain runs on the build
+# host), so pin the platform: a no-op on the amd64 runners, and it
+# lets the image be reproduced on arm hosts under emulation.
+docker build --platform linux/amd64 -t "$img" "$ctx"
+
+# Preflight the archiver the tool-* wrappers exec by name: a renamed
+# or relocated toolchain must abort HERE, in seconds, rather than two
+# hours into the C-stack build (the v0.5.80 deploy lost both musl legs
+# to `exec: x86_64-linux-musl-ar: not found` from botan-sys).
+docker run --rm --platform linux/amd64 "$img" sh -c "command -v $MUSL_AR" >/dev/null
 rm -rf "$ctx"
 
 # Zig is the cargo linker (see deploy.yml), and rust must then NOT
