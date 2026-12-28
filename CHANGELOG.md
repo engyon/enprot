@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.84](https://github.com/engyon/enprot/compare/enprot-v0.5.83...enprot-v0.5.84) - 2026-12-28
+
+### Other
+
+- *(verification)* point the streaming step at real tests
+- *(ohos)* make the OHOS workflow blocking
+
 ## [0.5.83](https://github.com/engyon/enprot/compare/enprot-v0.5.82...enprot-v0.5.83) - 2026-12-28
 
 ### Other
